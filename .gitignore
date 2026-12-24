@@ -24,3 +24,7 @@ serviceAccount.json
 
 .vercel
 .env*
+.gptok
+.vtok
+.vtoken
+.gptok*.*

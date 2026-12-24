@@ -1,6 +1,6 @@
 # HEALTHY + BRAIN — GUÍA DE OPERACIONES, DEPLOY Y MIGRACIÓN
 
-> Documento de referencia viva. Última actualización: **23-dic-2026**.
+> Documento de referencia viva. Última actualización: **24-dic-2026**.
 > Todo lo que necesitas para reconstruir, desplegar o migrar la app está aquí.
 
 ## 1.0 CAMBIOS HOY 23-dic-2026 (auditoría P0 aplicada + deploy)
@@ -26,17 +26,24 @@
 - **DEPLOY FECHO** a `https://healthy-brain-id.web.app` (Firebase, SA, 2026-12-23):
   verificado 200 en /, QRs, .dat (3.6MB + Content-Disposition apk), audio,
   bundle sin zelle/9.99, flujo pendiente presente. Commit local `a089e5c`.
+- **VERCEL EN VIVO (24-dic)** vía pipeline GIT: push `master:main` al fork
+  `healthyplusbrain-pixel/healthy-plus-brain` (commit `b384774`) → build
+  automático (`npm run build`) → alias `healthy-brain-seven.vercel.app`.
+  VERIFICADO: bundle `C958Ouzs`, 6 QRs, 5 pistas audio, APK 3.6MB, SPA
+  (`vercel.json` fallback), manifest, sw — todos 206. El PAT fine-grained de
+  `healthyplusbrain-pixel` funciona (usuario en URL: `https://healthyplusbrain-pixel:***@github.com/...`);
+  el ghp_ anterior quedó revocado (401). Fallback sin GitHub: `python deploy_vercel4.py`.
 
 ## 1. ESTADO ACTUAL (lo que está en vivo)
 
 | Entorno | URL | Estado |
 |---|---|---|
 | **Firebase Hosting (AHORA EL MÁS ACTUAL)** | `https://healthy-brain-id.web.app` | ✅ **EN VIVO con build 23-dic** (BTC+BreB, sin auto-pase, APK real) — deployado con SA |
-| **Vercel (PRODUCCIÓN, cuenta nueva)** | `https://healthy-brain-seven.vercel.app` | ⚠️ VIVO pero con build PRE-23-dic (Zelle/Square aún). Falta re-deployar con el código nuevo (ver §1.0) una vez se publique y se confirme el flujo |
+| **Vercel (PRODUCCIÓN, cuenta nueva)** | `https://healthy-brain-seven.vercel.app` | ✅ **EN VIVO con build 24-dic** (git-build desde fork, `b384774`): bundle C958Ouzs, 6 QRs, 5 audio, APK, SPA — verificado 206 |
 | Vercel (respaldo estático) | `https://healthy-brain-site.vercel.app` | ✅ vivo (respaldo) |
 | Vercel (cuenta antigua) | `https://healthy-brain.vercel.app` | ⚠️ Código viejo — cuenta restringida; obsoleto |
 | Local (dev) | `http://localhost:3000` | ✅ `npm start` (server Express 5) |
-| **Fork (FUENTE DE VERDAD)** | `https://github.com/healthyplusbrain-pixel/healthy-plus-brain` | Cuenta nueva. ⚠️ El build 23-dic vive en git local (commit `a089e5c`); push al fork requiere PAT write de `healthyplusbrain-pixel` (PENDING usuario) |
+| **Fork (FUENTE DE VERDAD)** | `https://github.com/healthyplusbrain-pixel/healthy-plus-brain` | ✅ `main` = `b384774` (24-dic; push OK con PAT fine-grained) — Vercel construye desde aquí |
 | GitHub (original, cuenta vieja) | `https://github.com/cltvdata/healthy-plus-brain` | `master` = `main` = `046b0fa` (pre-auditoría) |
 
 ### Verificación en vivo (22-dic-2026, Firebase)
