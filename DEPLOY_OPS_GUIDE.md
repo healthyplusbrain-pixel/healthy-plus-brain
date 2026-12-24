@@ -1,21 +1,43 @@
 # HEALTHY + BRAIN — GUÍA DE OPERACIONES, DEPLOY Y MIGRACIÓN
 
-> Documento de referencia viva. Última actualización: **22-dic-2026**.
+> Documento de referencia viva. Última actualización: **23-dic-2026**.
 > Todo lo que necesitas para reconstruir, desplegar o migrar la app está aquí.
 
----
+## 1.0 CAMBIOS HOY 23-dic-2026 (auditoría P0 aplicada + deploy)
+- **Cobro SOLO Bitcoin + Bre-B (Bancolombia)** en toda la UI (RegistrationModal,
+  ShopTab, MembershipPaywallModal). Zelle/Square desactivados (se reactivan cuando
+  las cuentas nuevas queden).
+- **Auto-pase ELIMINADO**: el cliente nunca aprueba su propio pago. Nuevo flujo:
+  pagar → "Ya pagué" → PENDIENTE → admin confirma en Firestore
+  (`users/<uid>: isPremium=true, isPaymentApproved=true`) → se habilita solo en vivo.
+- **Firestore rules endurecidos** (`firestore.rules` en repo): `users` solo dueño+admin;
+  `isPremium`/`isPaymentApproved`/`ntkBalance` SOLO admin los escribe.
+  ⚠️ **PENDIENTE**: publicarlas (SA dio 403 en `firebaserules`). En Firebase Console →
+  Firestore Database → Rules → pegar `firestore.rules` del repo → Publish.
+  ⚠️ **PENDIENTE**: crear doc `admins/<admin-uid>` con `{ "isAdmin": true }`
+  (sin él, NADIE puede activar pases — ni siquiera el admin).
+- **APK real** (3.6 MB) en `public/healthy-brain.dat` (era un placeholder de 182 B).
+- **QRs de cobro reales**: `public/qr-pay-bitcoin.png` (BC1QF90F…) y
+  `public/qr-pay-breb.png` (Llave @german8142).
+- **Build mono-SPA**: `vite.config.ts` ahora solo empaqueta `index.html`
+  (las ~98 páginas legacy con Stripe YA NO salen al bundle).
+- **CORS /api/chat** acotado a los 2 orígenes oficiales (era `*`).
+- **Vite define API_KEY neutralizado** (la clave nunca va al bundle).
+- **DEPLOY FECHO** a `https://healthy-brain-id.web.app` (Firebase, SA, 2026-12-23):
+  verificado 200 en /, QRs, .dat (3.6MB + Content-Disposition apk), audio,
+  bundle sin zelle/9.99, flujo pendiente presente. Commit local `a089e5c`.
 
 ## 1. ESTADO ACTUAL (lo que está en vivo)
 
 | Entorno | URL | Estado |
 |---|---|---|
-| **Vercel (PRODUCCIÓN CANÓNICA, cuenta nueva)** | `https://healthy-brain-seven.vercel.app` | ✅ **EN VIVO** (cuenta `healthyplusbrain-7914`, team `fs-go-d`, proyecto `healthy-brain`. Alias de equipo `healthy-brain-fs-go-d.vercel.app` está protegido por Vercel Authentication) |
-| Vercel (respaldo estático) | `https://healthy-brain-site.vercel.app` | ✅ vivo (deploy 22-dic, solo-estático; usar el canónico de arriba) |
-| **Firebase Hosting (respaldo)** | `https://healthy-brain-id.web.app` | ✅ **EN VIVO** — ⚠️ owner sigue siendo `c.l.t.v.data@gmail.com` (ACCION USUARIO: invitar a `healthyplusbrain@gmail.com` como Owner en Firebase Console → Members) |
-| Vercel (cuenta antigua) | `https://healthy-brain.vercel.app` | ⚠️ CódIGO VIEJO — cuenta `cltvdata-2809` RESTRINGIDA; obsoletos |
+| **Firebase Hosting (AHORA EL MÁS ACTUAL)** | `https://healthy-brain-id.web.app` | ✅ **EN VIVO con build 23-dic** (BTC+BreB, sin auto-pase, APK real) — deployado con SA |
+| **Vercel (PRODUCCIÓN, cuenta nueva)** | `https://healthy-brain-seven.vercel.app` | ⚠️ VIVO pero con build PRE-23-dic (Zelle/Square aún). Falta re-deployar con el código nuevo (ver §1.0) una vez se publique y se confirme el flujo |
+| Vercel (respaldo estático) | `https://healthy-brain-site.vercel.app` | ✅ vivo (respaldo) |
+| Vercel (cuenta antigua) | `https://healthy-brain.vercel.app` | ⚠️ Código viejo — cuenta restringida; obsoleto |
 | Local (dev) | `http://localhost:3000` | ✅ `npm start` (server Express 5) |
-| **Fork (NUEVA FUENTE DE VERDAD)** | `https://github.com/healthyplusbrain-pixel/healthy-plus-brain` | ✅ **CREADO 23-dic** — `main` = `046b0fa` (idéntico al original), cuenta nueva. **Remote local `origin` y Vercel ya apuntan a este fork.** Para push future hace falta PAT write de `healthyplusbrain-pixel` (el anterior era solo-lectura/murio) |
-| GitHub (original, cuenta vieja) | `https://github.com/cltvdata/healthy-plus-brain` | ✅ `master` = `main` = `046b0fa`; `healthyplusbrain-pixel` = collaborator write (204 verificado) — **ya seguro cerrarla** |
+| **Fork (FUENTE DE VERDAD)** | `https://github.com/healthyplusbrain-pixel/healthy-plus-brain` | Cuenta nueva. ⚠️ El build 23-dic vive en git local (commit `a089e5c`); push al fork requiere PAT write de `healthyplusbrain-pixel` (PENDING usuario) |
+| GitHub (original, cuenta vieja) | `https://github.com/cltvdata/healthy-plus-brain` | `master` = `main` = `046b0fa` (pre-auditoría) |
 
 ### Verificación en vivo (22-dic-2026, Firebase)
 - `GET /` → 200, `#root` presente, título "HEALTHY + BRAIN — Soberanía Biológica & Longevidad"
