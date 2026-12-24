@@ -169,12 +169,13 @@ export default function App() {
             if (dbData.userLang !== undefined) setUserLang(dbData.userLang);
             if (dbData.email !== undefined) setUserEmail(dbData.email);
           } else {
+            // P0 audit 2026-12-23: isPremium / isPaymentApproved NUNCA se
+            // escriben desde el cliente (las gestiona el admin en Firestore).
+            // Los tokens y la métrica sí son del usuario.
             await saveUserData(user.uid, {
               email: user.email || '',
               tokens,
-              isPremium,
               metrics,
-              isPaymentApproved,
               userLang,
             });
           }
@@ -187,13 +188,15 @@ export default function App() {
   }, []);
 
   // Sync to Firestore (debounced)
+  // P0 audit 2026-12-23: el cliente NO sube isPremium / isPaymentApproved —
+  // solo el admin puede activar el pase (Firestore rules lo bloquean). El
+  // estado local puede existir mientras tanto, pero la fuente de verdad es
+  // el documento del usuario escrito por admin.
   useEffect(() => {
     if (currentUser) {
       const dataToSave = {
         tokens,
-        isPremium,
         metrics,
-        isPaymentApproved,
         userLang,
         email: userEmail || currentUser.email || '',
       };
@@ -204,7 +207,7 @@ export default function App() {
       }, 1000);
       return () => clearTimeout(timer);
     }
-  }, [tokens, isPremium, metrics, isPaymentApproved, userLang, userEmail, currentUser]);
+  }, [tokens, metrics, userLang, userEmail, currentUser]);
 
   // Chat State
   const [messages, setMessages] = useState<Message[]>([

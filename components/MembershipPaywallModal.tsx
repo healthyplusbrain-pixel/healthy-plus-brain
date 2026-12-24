@@ -63,12 +63,13 @@ const PLANS: Plan[] = [
   },
 ];
 
-type Gateway = 'zelle' | 'bitcoin' | 'square';
+// 2026-12-23: SOLO Bitcoin + Bre-B (Bancolombia) mientras se configuran
+// las cuentas de cobro con el nuevo correo. Zelle/Square se reactivan luego.
+type Gateway = 'breve' | 'bitcoin';
 
 const GATEWAYS: { id: Gateway; label: string; icon: typeof Landmark }[] = [
-  { id: 'zelle', label: 'Zelle', icon: Landmark },
+  { id: 'breve', label: 'Bre-B (Bancolombia)', icon: CreditCard },
   { id: 'bitcoin', label: 'Bitcoin', icon: Bitcoin },
-  { id: 'square', label: 'Square', icon: CreditCard },
 ];
 
 export interface MembershipPaywallModalProps {
@@ -93,7 +94,7 @@ export const MembershipPaywallModal: React.FC<MembershipPaywallModalProps> = ({
   onPurchasePremium,
   hasStreakShield = false,
 }) => {
-  const [gateway, setGateway] = useState<Gateway>('zelle');
+  const [gateway, setGateway] = useState<Gateway>('breve');
   const [selected, setSelected] = useState<Plan | null>(null);
   const [ackLegal, setAckLegal] = useState(false);
   const [success, setSuccess] = useState<string | null>(null);
@@ -102,15 +103,9 @@ export const MembershipPaywallModal: React.FC<MembershipPaywallModalProps> = ({
   const canAffordShield = tokens >= 300;
 
   const qrUrl = useMemo(() => {
-    const origin =
-      typeof window !== 'undefined' ? window.location.origin : '';
-    if (gateway === 'zelle') {
-      return `/qr-zelle.png`;
-    }
-    if (gateway === 'bitcoin') {
-      return `/qr-bitcoin.png`;
-    }
-    return `/qr-square.png`;
+    // QRs de cobro reales (2026-12-23)
+    if (gateway === 'breve') return `/qr-pay-breb.png`;
+    return `/qr-pay-bitcoin.png`;
   }, [gateway]);
 
   if (!isOpen) return null;
@@ -347,19 +342,19 @@ export const MembershipPaywallModal: React.FC<MembershipPaywallModalProps> = ({
                   <div className="flex items-center gap-3 p-4 rounded-2xl bg-black/40 border border-white/5">
                     <SafeImage
                       src={qrUrl}
-                      fallbackSrc={['/assets/qrs.png', '/qr-zelle.png']}
+                      fallbackSrc={['/assets/qrs.png', '/qr-pay-breb.png']}
                       className="w-14 h-14 rounded-lg object-cover bg-black"
                       alt={`Código QR ${gateway}`}
                     />
                     <div className="flex-1 min-w-0">
                       <p className="text-[10px] font-black text-white uppercase">
-                        {gateway === 'zelle' && 'Zelle → pay@healthybrain.io'}
+                        {gateway === 'breve' && 'Bre-B → @german8142 (Bancolombia)'}
                         {gateway === 'bitcoin' && 'Bitcoin → BTC (se muestra en QR)'}
-                        {gateway === 'square' && 'Square → terminal / link seguro'}
                       </p>
                       <p className="text-[9px] text-gray-500 leading-snug mt-1">
-                        Escanea, paga, y aprueba la licencia {selected.name}. Sin
-                        Stripe, sin PayPal — pasarelas soberanas.
+                        Escanea, paga, y tu licencia se habilita al confirmar el
+                        equipo el cobro (menos de 24h). Sin Stripe, sin PayPal —
+                        pasarelas soberanas.
                       </p>
                     </div>
                   </div>

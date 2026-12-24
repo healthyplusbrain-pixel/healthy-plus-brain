@@ -39,7 +39,19 @@ Experto en longevidad, medicina funcional, cronobiología, nutrición metabólic
 Disclaimer sutil cuando temas de salud: "Orientativo. No sustituye consejo médico."`;
 
 export default async function chat(req: any, res: any) {
-  res.setHeader('Access-Control-Allow-Origin', '*');
+  // CORS restringido a los orígenes oficiales del producto (auditoría P2
+  // 2026-12-23). No '*' — el endpoint consume la cuota de la clave.
+  const ALLOWED_ORIGINS = [
+    'https://healthy-brain-seven.vercel.app',
+    'https://healthy-brain-id.web.app',
+    'http://localhost:3000',
+    'http://127.0.0.1:3000',
+  ];
+  const origin = req.headers?.origin || '';
+  if (ALLOWED_ORIGINS.includes(origin)) {
+    res.setHeader('Access-Control-Allow-Origin', origin);
+    res.setHeader('Vary', 'Origin');
+  }
   res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS');
   res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
   if (req.method === 'OPTIONS') {

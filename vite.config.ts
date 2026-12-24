@@ -34,7 +34,10 @@ export default defineConfig(({ mode }) => {
       },
       build: {
         rollupOptions: {
-          input: htmlFiles,
+          // Solo la SPA es el producto (AGENTS.md §13). Las 98 páginas legacy
+          // (.html en root) NO se empaquetan: varias contenían Stripe,
+          // prohiho por AGENTS.md (P0 audit 2026-12-23).
+          input: path.resolve(root, 'index.html'),
         },
       }
     };

@@ -66,11 +66,12 @@ const TOKEN_PACK: Product = {
   value: 1000,
 };
 
-type Gateway = 'zelle' | 'bitcoin' | 'square';
+// 2026-12-23: SOLO Bitcoin + Bre-B (Bancolombia) mientras se configuran
+// las cuentas de cobro con el nuevo correo. Zelle/Square se reactivan luego.
+type Gateway = 'breve' | 'bitcoin';
 const GATEWAYS: { id: Gateway; label: string; icon: typeof Landmark }[] = [
-  { id: 'zelle', label: 'Zelle', icon: Landmark },
+  { id: 'breve', label: 'Bre-B (Bancolombia)', icon: CreditCard },
   { id: 'bitcoin', label: 'Bitcoin', icon: Bitcoin },
-  { id: 'square', label: 'Square', icon: CreditCard },
 ];
 
 export interface ShopTabProps {
@@ -96,15 +97,15 @@ export const ShopTab: React.FC<ShopTabProps> = ({
   onShieldActivated,
 }) => {
   const [selected, setSelected] = useState<Product | null>(null);
-  const [gateway, setGateway] = useState<Gateway>('zelle');
+  const [gateway, setGateway] = useState<Gateway>('breve');
   const [processing, setProcessing] = useState(false);
   const [ackLegal, setAckLegal] = useState(false);
   const [success, setSuccess] = useState<{ title: string; detail: string } | null>(null);
 
   const qrSrc = useMemo(() => {
-    if (gateway === 'zelle') return '/qr-zelle.png';
-    if (gateway === 'bitcoin') return '/qr-bitcoin.png';
-    return '/qr-square.png';
+    // QRs de cobro reales (2026-12-23)
+    if (gateway === 'breve') return '/qr-pay-breb.png';
+    return '/qr-pay-bitcoin.png';
   }, [gateway]);
 
   const canAffordShield = tokens >= 300;
@@ -375,8 +376,8 @@ export const ShopTab: React.FC<ShopTabProps> = ({
               </div>
             </div>
 
-            {/* Gateway selector (ESTRICTO) */}
-            <div className="grid grid-cols-3 gap-2">
+            {/* Gateway selector (ESTRICTO) — 2026-12-23: solo Bre-B + Bitcoin */}
+            <div className="grid grid-cols-2 gap-2">
               {GATEWAYS.map((g) => (
                 <button
                   key={g.id}
@@ -396,18 +397,18 @@ export const ShopTab: React.FC<ShopTabProps> = ({
             <div className="flex items-center gap-3 p-4 rounded-2xl bg-black/40 border border-white/5">
               <SafeImage
                 src={qrSrc}
-                fallbackSrc={['/qr-zelle.png']}
+                fallbackSrc={['/qr-pay-breb.png']}
                 className="w-12 h-12 rounded-lg object-cover bg-black"
                 alt={`Código QR ${gateway}`}
               />
               <div className="flex-1 min-w-0">
                 <p className="text-[10px] font-black text-white uppercase">
-                  {gateway === 'zelle' && 'Zelle → pay@healthybrain.io'}
+                  {gateway === 'breve' && 'Bre-B → @german8142 (Bancolombia)'}
                   {gateway === 'bitcoin' && 'Bitcoin → BTC (escanear QR)'}
-                  {gateway === 'square' && 'Square → link/terminal seguro'}
                 </p>
                 <p className="text-[9px] text-gray-500 mt-1 leading-snug">
-                  Paga y el sistema aprueba tu licencia automáticamente.
+                  Paga y el equipo confirma el cobro; la licencia se habilita
+                  sola (menos de 24h).
                 </p>
               </div>
             </div>

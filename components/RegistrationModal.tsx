@@ -15,7 +15,8 @@ import {
   ChevronRight,
   ExternalLink,
   Smartphone,
-  Lock
+  Lock,
+  Clock
 } from 'lucide-react';
 
 interface RegistrationModalProps {
@@ -38,17 +39,17 @@ export const RegistrationModal: React.FC<RegistrationModalProps> = ({
   const [lang, setLang] = useState<'ES' | 'EN' | 'PT'>(initialLang);
   const [email, setEmail] = useState<string>(initialEmail);
   const [acceptedDisclaimer, setAcceptedDisclaimer] = useState<boolean>(false);
-  const [paymentMethod, setPaymentMethod] = useState<'zelle' | 'bitcoin' | 'square' | null>(null);
-  
-  // Payment Details States
-  const [zelleTxId, setZelleTxId] = useState<string>('');
-  const [btcAddress] = useState<string>('3J98t1WpEZ73CNmQviecrnyiWrnqRhWNLy');
+  const [paymentMethod, setPaymentMethod] = useState<'bitcoin' | 'breb' | null>(null);
+
+  // Payment Details States — 2026-12-23: SOLO Bitcoin + Bre-B (Bancolombia)
+  const btcAddress = 'bc1qf90fnmk5mg6agmxww80esd9r8yjenv73ar3fqj';
+  const BREB_LLAVE = '@german8142';
   const [btcCopied, setBtcCopied] = useState<boolean>(false);
-  const [squareCard, setSquareCard] = useState({ number: '', expiry: '', cvc: '', name: '' });
-  
+  const [brebCopied, setBrebCopied] = useState<boolean>(false);
+
   // Progress states
-  const [isProcessingPayment, setIsProcessingPayment] = useState<boolean>(false);
   const [isApproved, setIsApproved] = useState<boolean>(initialApproved);
+  const [paymentPending, setPaymentPending] = useState<boolean>(false);
   const [paymentError, setPaymentError] = useState<string | null>(null);
   const [registrationSuccess, setRegistrationSuccess] = useState<boolean>(false);
 
@@ -66,7 +67,13 @@ export const RegistrationModal: React.FC<RegistrationModalProps> = ({
     setTimeout(() => setBtcCopied(false), 2000);
   };
 
-  const handleProcessMockPayment = (methodName: string) => {
+  const handleCopyBreb = () => {
+    navigator.clipboard.writeText(BREB_LLAVE);
+    setBrebCopied(true);
+    setTimeout(() => setBrebCopied(false), 2000);
+  };
+
+  const handleMarkPaid = (methodName: 'bitcoin' | 'breb') => {
     if (!email || !email.includes('@')) {
       const errorMsg = lang === 'ES' 
         ? 'Por favor introduce un correo válido.' 
@@ -86,16 +93,17 @@ export const RegistrationModal: React.FC<RegistrationModalProps> = ({
       return;
     }
 
-    setPaymentError(null);
-    setIsProcessingPayment(true);
-
-    // Simulate payment validation / approval
-    setTimeout(() => {
-      setIsProcessingPayment(false);
-      setIsApproved(true);
-      setRegistrationSuccess(true);
-      onSuccess(email, lang, true);
-    }, 2500);
+    // Auditoría P0 2026-12-23: NUNCA más auto-approve. El pago queda
+    // "pendiente" y SE HABILITA SOLO cuando el admin confirma en Firestore
+    // (isPaymentApproved=true). El listener de App.tsx lo detecta en vivo.
+    try {
+      localStorage.setItem('hb_payment_pending', JSON.stringify({
+        method: methodName,
+        email: email,
+        at: Date.now(),
+      }));
+    } catch {}
+    setPaymentPending(true);
   };
 
   // Dynamic Translations helper to avoid nesting and add Português (PT)
@@ -147,9 +155,9 @@ export const RegistrationModal: React.FC<RegistrationModalProps> = ({
         PT: 'Aprovação de Pagamento de Licença (Pro)'
       },
       paymentSubtitle: {
-        ES: 'Elige una de las pasarelas aprobadas (Zelle, Bitcoin o Square) para habilitar la descarga instantánea de la APK:',
-        EN: 'Choose one of the approved gateways (Zelle, Bitcoin, or Square) to enable instant APK download:',
-        PT: 'Escolha um dos gateways aprovados (Zelle, Bitcoin ou Square) para habilitar o download instantâneo do APK:'
+        ES: 'Paga por Bitcoin o Bre-B (Bancolombia) para habilitar tu licencia Pro:',
+        EN: 'Pay via Bitcoin or Bre-B (Bancolombia) to unlock your Pro license:',
+        PT: 'Pague via Bitcoin ou Bre-B (Bancolombia) para liberar sua licença Pro:'
       },
       cardNum: {
         ES: 'Número de Tarjeta',
@@ -221,20 +229,40 @@ export const RegistrationModal: React.FC<RegistrationModalProps> = ({
         EN: 'Back to Dashboard',
         PT: 'Voltar ao Dashboard'
       },
-      zelleInstructions: {
-        ES: 'Envía el pago de $9.99 USD por Zelle a pay@healthybrain.io. Introduce el ID de transacción para activar la descarga:',
-        EN: 'Send your $9.99 USD payment via Zelle to pay@healthybrain.io. Input the Transaction ID to activate the download:',
-        PT: 'Envie o pagamento de $9.99 USD via Zelle para pay@healthybrain.io. Insira o ID da transação para ativar o download:'
-      },
       btcInstructions: {
-        ES: 'Envía exactamente 0.00018 BTC a la siguiente dirección. El sistema verificará la red de forma inmediata:',
-        EN: 'Send exactly 0.00018 BTC to the following address. The system will verify the blockchain immediately:',
-        PT: 'Envie exatamente 0.00018 BTC para a seguinte carteira. O sistema verificará a rede imediatamente:'
+        ES: 'Envía el monto de tu plan (Diario $1.00 / Mensual $19.99 / Anual $89.00) a esta dirección. Escanea el QR o copia la dirección. El equipo confirma el cobro y tu acceso se habilita automáticamente:',
+        EN: 'Send your plan amount (Daily $1.00 / Monthly $19.99 / Annual $89.00) to this address. Scan the QR or copy the address. Once the team confirms the payment, your access is enabled automatically:',
+        PT: 'Envie o valor do seu plano (Diário $1.00 / Mensal $19.99 / Anual $89.00) para este endereço. Escaneie o QR ou copie o endereço. A equipe confirma o pagamento e seu acesso é liberado automaticamente:'
       },
-      squareInstructions: {
-        ES: 'Utiliza el formulario encriptado de Square para ingresar tu tarjeta de crédito o débito:',
-        EN: 'Use the secure encrypted Square form to enter your credit or debit card:',
-        PT: 'Use o formulário criptografado do Square para inserir seu cartão de crédito ou débito:'
+      brebInstructions: {
+        ES: 'Paga el monto de tu plan con la app de Bancolombia: escanea el QR o transfiere a la Llave. Al finalizar, marca «Ya pagué» para registrar tu pago:',
+        EN: 'Pay your plan amount with the Bancolombia app: scan the QR or transfer to the Llave (handle). When done, tap «I have paid» to log your payment:',
+        PT: 'Pague o valor do seu plano com o app do Bancolombia: escaneie o QR ou transfira para a Llave. Ao terminar, toque em «Já paguei» para registrar seu pagamento:'
+      },
+      btnMarkPaid: {
+        ES: 'Ya pagué — registrar pago',
+        EN: 'I have paid — log payment',
+        PT: 'Já paguei — registrar pagamento'
+      },
+      pendingTitle: {
+        ES: 'Pago registrado ✓',
+        EN: 'Payment logged ✓',
+        PT: 'Pagamento registrado ✓'
+      },
+      pendingBody: {
+        ES: 'Tu pago está pendiente de confirmación (habitualmente menos de 24h). Tu acceso Pro se habilita SOLO automáticamente cuando el equipo confirma el cobro en tu cuenta.',
+        EN: 'Your payment is pending confirmation (usually under 24h). Your Pro access is enabled AUTOMATICALLY only once the team confirms the charge on your account.',
+        PT: 'Seu pagamento está pendente de confirmação (geralmente menos de 24h). Seu acesso Pro é liberado AUTOMATICAMENTE somente quando a equipe confirmar o cobrança na sua conta.'
+      },
+      btnProof: {
+        ES: 'Enviar comprobante por correo',
+        EN: 'Send proof of payment by email',
+        PT: 'Enviar comprovante por e-mail'
+      },
+      closePending: {
+        ES: 'Entendido, cerrar',
+        EN: 'Got it, close',
+        PT: 'Entendi, fechar'
       }
     };
     return translations[key]?.[lang] || translations[key]?.['ES'] || '';
@@ -258,6 +286,12 @@ export const RegistrationModal: React.FC<RegistrationModalProps> = ({
     btnPay: getTranslation('btnPay'),
     btnPaying: getTranslation('btnPaying'),
     btnVerify: getTranslation('btnVerify'),
+    brebInstructions: getTranslation('brebInstructions'),
+    btnMarkPaid: getTranslation('btnMarkPaid'),
+    pendingTitle: getTranslation('pendingTitle'),
+    pendingBody: getTranslation('pendingBody'),
+    btnProof: getTranslation('btnProof'),
+    closePending: getTranslation('closePending'),
     approvedTitle: getTranslation('approvedTitle'),
     approvedBody: getTranslation('approvedBody'),
     apkTitle: getTranslation('apkTitle'),
@@ -265,17 +299,8 @@ export const RegistrationModal: React.FC<RegistrationModalProps> = ({
     qrTitle: getTranslation('qrTitle'),
     qrTip: getTranslation('qrTip'),
     closeBtn: getTranslation('closeBtn'),
-    zelleInstructions: getTranslation('zelleInstructions'),
-    btcInstructions: getTranslation('btcInstructions'),
-    squareInstructions: getTranslation('squareInstructions')
+    btcInstructions: getTranslation('btcInstructions')
   };
-
-  const btcQrSvg = (
-    <svg width="100" height="100" viewBox="0 0 29 29" fill="none" className="bg-white p-1 rounded-lg">
-      <path d="M0 0h9v9H0V0zm1 1v7h7V1H1zm11 0h5v1h-5V1zm6 0h1v1h-1V1zm2 0h5v1h-5V1zm-8 2h1v4h-1V3zm2 0h1v2h-1V3zm2 0h1v1h-1V3zm2 0h1v3h-1V3zm2 0h1v1h-1V3zm2 0h1v2h-1V3zm-14 8h5v1H6v-1zm11 0h1v1h-1v-1zm2 0h3v1h-3v-1zm4 0h1v1h-1v-1zm-18 2h1v1H0v-1zm2 0h1v1H2v-1zm4 0h1v1H6v-1zm6 0h1v2h-1v-2zm4 0h1v1h-1v-1zm2 0h2v1h-2v-1zm4 0h1v1h-1v-1zm-18 2h3v1H2v-1zm4 0h1v1H6v-1zm2 0h1v1H8v-1zm11 0h1v1h-1v-1zm2 0h1v1h-1v-1zm4 0h1v1h-1v-1zm-18 2h1v1H2v-1zm4 0h3v1H6v-1zm6 0h1v1h-1v-1zm4 0h1v1h-1v-1zm2 0h3v1h-3v-1zm4 0h1v1h-1v-1zm-18 2h1v1H2v-1zm2 0h1v1H4v-1zm2 0h1v1H6v-1zm6 0h1v1h-1v-1zm4 0h1v1h-1v-1zm2 0h1v1h-1v-1zm4 0h1v1h-1v-1zm-14 2h1v1h-1v-1zm4 0h1v1H8v-1zm4 0h1v1h-1v-1zm4 0h1v1h-1v-1zm2 0h1v1h-1v-1zm2 0h1v1h-1v-1z" fill="#000"/>
-      <path d="M0 20h9v9H0v-9zm1 1v7h7v-7H1zm11 0h3v1h-3v-1zm6 0h1v1h-1v-1zm2 0h1v1h-1v-1zm4 0h1v1h-1v-1zm-14 2h1v1h-1v-1zm4 0h1v1H8v-1zm6 0h2v1h-2v-1zm6 0h1v1h-1v-1zm4 0h1v1h-1v-1zm-20 2h1v1H0v-1zm2 0h1v1H2v-1zm4 0h1v1H6v-1zm6 0h1v1h-1v-1zm4 0h1v1h-1v-1zm2 0h2v1h-2v-1zm4 0h1v1h-1v-1zm-18 2h1v1H2v-1zm4 0h3v1H6v-1zm6 0h1v1h-1v-1zm4 0h1v1h-1v-1zm2 0h3v1h-3v-1zm4 0h1v1h-1v-1zm-18 2h1v1H2v-1zm2 0h1v1H4v-1zm2 0h1v1H6v-1zm6 0h1v1h-1v-1zm4 0h1v1h-1v-1zm2 0h1v1h-1v-1zm4 0h1v1h-1v-1z" fill="#000"/>
-    </svg>
-  );
 
   return (
     <div className="fixed inset-0 bg-black/85 backdrop-blur-md z-50 flex items-center justify-center p-4 overflow-y-auto">
@@ -300,7 +325,7 @@ export const RegistrationModal: React.FC<RegistrationModalProps> = ({
         </div>
 
         {/* Step 1: Language & Registration */}
-        {!isApproved && (
+        {!isApproved && !paymentPending && (
           <div className="space-y-4">
             
             {/* Language Selection */}
@@ -389,12 +414,11 @@ export const RegistrationModal: React.FC<RegistrationModalProps> = ({
                 <p className="text-[10px] text-gray-500 mt-0.5">{t.paymentSubtitle}</p>
               </div>
 
-              {/* Grid of payment options */}
-              <div className="grid grid-cols-3 gap-2">
+              {/* Grid of payment options — 2026-12-23: SOLO Bitcoin + Bre-B */}
+              <div className="grid grid-cols-2 gap-2">
                 {[
-                  { id: 'zelle', name: 'Zelle', icon: <Landmark className="w-4 h-4" />, color: 'hover:border-purple-500/40 hover:text-purple-400' },
                   { id: 'bitcoin', name: 'Bitcoin', icon: <Coins className="w-4 h-4" />, color: 'hover:border-yellow-500/40 hover:text-yellow-400' },
-                  { id: 'square', name: 'Square', icon: <Lock className="w-4 h-4" />, color: 'hover:border-emerald-500/40 hover:text-emerald-400' }
+                  { id: 'breb', name: 'Bre-B (Bancolombia)', icon: <CreditCard className="w-4 h-4" />, color: 'hover:border-emerald-500/40 hover:text-emerald-400' }
                 ].map((p) => (
                   <button
                     key={p.id}
@@ -415,17 +439,23 @@ export const RegistrationModal: React.FC<RegistrationModalProps> = ({
               {/* Dynamic Payment Details Area */}
               {paymentMethod && (
                 <div className="p-4 bg-black border border-white/5 rounded-2xl space-y-4 animate-fade-in text-xs">
-                  {paymentMethod === 'zelle' && (
+                  {paymentMethod === 'breb' && (
                     <div className="space-y-3">
-                      <p className="text-gray-400 leading-relaxed font-medium">{t.zelleInstructions}</p>
-                      <div className="flex bg-white/2 rounded-xl border border-white/5 p-1.5 focus-within:border-purple-500/50 transition-all">
-                        <input
-                          type="text"
-                          placeholder="TXN-9847239"
-                          value={zelleTxId}
-                          onChange={(e) => setZelleTxId(e.target.value)}
-                          className="w-full bg-transparent border-none focus:ring-0 py-2 px-3 text-xs text-white placeholder-gray-600 outline-none"
-                        />
+                      <p className="text-gray-400 leading-relaxed font-medium">{t.brebInstructions}</p>
+                      <div className="flex items-center gap-3 bg-white/2 p-2.5 rounded-xl border border-white/5">
+                        <span className="text-[10px] text-gray-300 font-mono select-all break-all flex-1">Llave: {BREB_LLAVE}</span>
+                        <button
+                          type="button"
+                          onClick={handleCopyBreb}
+                          className="p-2 bg-white/5 hover:bg-white/10 text-neuro-blue hover:text-white rounded-lg transition-colors"
+                        >
+                          {brebCopied ? <Check className="w-3.5 h-3.5 text-bio-green" /> : <Copy className="w-3.5 h-3.5" />}
+                        </button>
+                      </div>
+                      <div className="flex justify-center pt-2">
+                        <div className="bg-white p-3 rounded-2xl shadow-xl">
+                          <img src="/qr-pay-breb.png" alt="QR Bre-B Bancolombia" className="w-[150px] h-[150px] object-contain" />
+                        </div>
                       </div>
                     </div>
                   )}
@@ -446,61 +476,21 @@ export const RegistrationModal: React.FC<RegistrationModalProps> = ({
                       </div>
 
                       <div className="flex justify-center pt-2">
-                        {btcQrSvg}
-                      </div>
-                    </div>
-                  )}
-
-                  {paymentMethod === 'square' && (
-                    <div className="space-y-3">
-                      <p className="text-gray-400 leading-relaxed font-medium">{t.squareInstructions}</p>
-                      
-                      <div className="space-y-2">
-                        <input
-                          type="text"
-                          placeholder="4111 2222 3333 4444"
-                          value={squareCard.number}
-                          onChange={(e) => setSquareCard({ ...squareCard, number: e.target.value })}
-                          className="w-full bg-white/2 border border-white/5 rounded-xl py-2 px-4 text-xs font-mono text-white outline-none focus:border-emerald-500/50"
-                        />
-                        <div className="grid grid-cols-2 gap-2">
-                          <input
-                            type="text"
-                            placeholder="MM / YY"
-                            value={squareCard.expiry}
-                            onChange={(e) => setSquareCard({ ...squareCard, expiry: e.target.value })}
-                            className="bg-white/2 border border-white/5 rounded-xl py-2 px-4 text-xs font-mono text-white outline-none focus:border-emerald-500/50"
-                          />
-                          <input
-                            type="text"
-                            placeholder="CVC"
-                            value={squareCard.cvc}
-                            onChange={(e) => setSquareCard({ ...squareCard, cvc: e.target.value })}
-                            className="bg-white/2 border border-white/5 rounded-xl py-2 px-4 text-xs font-mono text-white outline-none focus:border-emerald-500/50"
-                          />
+                        <div className="bg-white p-3 rounded-2xl shadow-xl">
+                          <img src="/qr-pay-bitcoin.png" alt="QR Bitcoin — recibir" className="w-[150px] h-[150px] object-contain" />
                         </div>
                       </div>
                     </div>
                   )}
 
-                  {/* Submission triggers */}
+                  {/* Submission triggers — pendiente, nunca auto-approve (P0 audit) */}
                   <button
                     type="button"
-                    onClick={() => handleProcessMockPayment(paymentMethod)}
-                    disabled={isProcessingPayment}
+                    onClick={() => paymentMethod && handleMarkPaid(paymentMethod)}
                     className="w-full py-3 bg-neuro-blue text-dark font-black rounded-xl text-xs uppercase tracking-widest flex items-center justify-center gap-2 transition-all active:scale-[0.98] shadow-lg shadow-neuro-blue/10"
                   >
-                    {isProcessingPayment ? (
-                      <>
-                        <div className="w-3.5 h-3.5 border-2 border-dark/30 border-t-dark rounded-full animate-spin"></div>
-                        {t.btnPaying}
-                      </>
-                    ) : (
-                      <>
-                        <Check className="w-4 h-4 stroke-[3]" />
-                        {paymentMethod === 'zelle' || paymentMethod === 'bitcoin' ? t.btnVerify : t.btnPay}
-                      </>
-                    )}
+                    <Check className="w-4 h-4 stroke-[3]" />
+                    {t.btnMarkPaid}
                   </button>
                 </div>
               )}
@@ -513,6 +503,37 @@ export const RegistrationModal: React.FC<RegistrationModalProps> = ({
                 <span>{paymentError}</span>
               </div>
             )}
+          </div>
+        )}
+
+        {/* Step 1.5: Payment pending — admin confirma en Firestore (P0 audit) */}
+        {paymentPending && !isApproved && (
+          <div className="space-y-6 text-center py-4 animate-fade-in">
+            <span className="w-14 h-14 rounded-full bg-neuro-blue/15 border border-neuro-blue/30 flex items-center justify-center mx-auto text-neuro-blue">
+              <Clock className="w-7 h-7" />
+            </span>
+
+            <div className="space-y-2">
+              <h3 className="text-lg font-black uppercase text-neuro-blue">{t.pendingTitle}</h3>
+              <p className="text-xs text-gray-300 leading-relaxed max-w-sm mx-auto">{t.pendingBody}</p>
+            </div>
+
+            <div className="p-4 bg-white/2 border border-white/5 rounded-2xl max-w-md mx-auto space-y-2.5">
+              <a
+                href={`mailto:pay@healthybrain.io?subject=${encodeURIComponent('HB Premium — Pago pendiente de confirmacion — ' + (email || 'sin-correo'))}&body=${encodeURIComponent('Plan: ___ (Diario $1.00 / Mensual $19.99 / Anual $89.00)\nMetodo: ___ (Bitcoin / Bre-B)\nMonto: ___\n\n(Adjunta aqui tu comprobante / captura del pago)')}`}
+                className="w-full py-3.5 bg-neuro-blue text-dark font-black rounded-xl text-xs uppercase tracking-widest flex items-center justify-center gap-2 hover:scale-[1.01] active:scale-[0.98] transition-all"
+              >
+                <Mail className="w-4 h-4 stroke-[3]" />
+                {t.btnProof}
+              </a>
+            </div>
+
+            <button
+              onClick={onClose}
+              className="px-6 py-2.5 bg-white/5 border border-white/10 hover:bg-white/10 text-white font-bold rounded-xl text-xs uppercase tracking-widest transition-colors"
+            >
+              {t.closePending}
+            </button>
           </div>
         )}
 

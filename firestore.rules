@@ -1,77 +1,105 @@
 rules_version = '2';
-
+// =====================================================================
+// HEALTHY + BRAIN — Firestore Rules (endurecido 2026-12-23, auditoría P0)
+// CIERRE DEL "auto-pase": isPremium / isPaymentApproved SOLO los escribe
+// el admin (colección /admins/{uid} con data.isAdmin == true). El client
+// ya NO sube esos campos (App.tsx), y si lo intentaba (old builds) la
+// regla lo rechaza.
+// =====================================================================
 service cloud.firestore {
   match /databases/{database}/documents {
-    // Helper functions
+
+    // ---------- Helpers ----------
     function isAuthenticated() {
       return request.auth != null;
     }
-    
+
     function isOwner(userId) {
       return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function isAdmin() {
+      return isAuthenticated()
+        && exists(/databases/$(document)/documents/admins/$(request.auth.uid))
+        && get(/databases/$(document)/documents/admins/$(request.auth.uid)).data.isAdmin == true;
     }
 
     function incomingData() {
       return request.resource.data;
     }
 
-    // USER PROFILES: Users can only read/write their own document
+    // ---------- ADMIN LIST (creada por owner vía herramienta) ----------
+    match /admins/{adminId} {
+      allow read: if isAdmin();
+      allow write: if false; // solo vía herramienta/owner
+    }
+
+    // ---------- USER PROFILES ----------
     match /users/{userId} {
-      allow read: if isAuthenticated(); // Allow reading other users for Matchmaking
-      allow create: if isOwner(userId);
-      
-      // Prevent users from artificially inflating NTK balances maliciously
-      allow update: if isOwner(userId) 
-        && (!incomingData().keys().hasAny(['ntkBalance']) 
-            || incomingData().ntkBalance <= resource.data.ntkBalance + 50); // Allow reasonable earnings only (+50 max)
-            
-      // Subcollections under users (e.g., metrics, sessions, etc)
+      // P1 audit: antes cualquier user leído a otros users (bio-data).
+      // Solo el dueño (o admin) lee el documento.
+      allow get: if isOwner(userId) || isAdmin();
+      allow list: if false; // sin lists abiertos de users
+
+      allow create: if isOwner(userId)
+        && incomingData().isPremium != true
+        && incomingData().isPaymentApproved != true
+        && incomingData().ntkBalance <= 100; // bienvenida, con tope
+
+      // P0: bloquear auto-elevación de pase / aprobación / balance.
+      // Solo el admin puede tocar esos dos flags (y el balance).
+      allow update: if (isAdmin())
+        || (isOwner(userId)
+            && !incomingData().keys().hasAny(['isPremium', 'isPaymentApproved', 'ntkBalance'])
+            && incomingData().tokens <= resource.data.tokens + 5000); // tope de ingresos diarios de NTK
+
+      allow delete: if false;
+
+      // Subcolecciones del dueño (métricas, sesiones, etc.)
       match /{subcollection}/{document=**} {
-        allow read, write: if isOwner(userId);
+        allow read, write: if isOwner(userId) || isAdmin();
       }
     }
 
-    // SQUADS: Any authenticated user can read. Only members can update.
+    // ---------- SQUADS ----------
     match /squads/{squadId} {
       allow read: if isAuthenticated();
-      // Allow updates if the user's ID is in the members array of the squad
-      allow update: if isAuthenticated() && (request.auth.uid in resource.data.members);
       allow create: if isAuthenticated();
-      allow delete: if false; // Only admins can delete squads
+      allow update: if isAuthenticated() && (request.auth.uid in resource.data.members)
+        && !incomingData().keys().hasAny(['balance','treasury']); // el fondo lo toca admin
+      allow delete: if false;
     }
 
-    // TOURNAMENTS
+    // ---------- TOURNAMENTS ----------
     match /tournaments/{tourneyId} {
       allow read: if isAuthenticated();
-      allow update: if isAuthenticated() && (request.auth.uid in resource.data.participants);
-      allow create, delete: if false; 
+      allow create, delete: if false;
+      allow update: if isAuthenticated() && request.auth.uid in resource.data.participants
+        && !incomingData().keys().hasAny(['prizePool','status','winner']);
     }
 
-    // ECONOMY STATS
+    // ---------- ECONOMY STATS (solo admin) ----------
     match /economy/{docId} {
       allow read: if isAuthenticated();
-      allow update: if false; // Global economy stats should be updated by backend/admin only
-      allow create, delete: if false;
+      allow write: if isAdmin();
     }
 
-    // SINERGIAS (Live Feed & Social Mining)
+    // ---------- SINERGIAS (live feed) ----------
     match /sinergias/{activityId} {
       allow read: if isAuthenticated();
       allow create: if isAuthenticated() && request.resource.data.userId == request.auth.uid;
-      // Allow updating 'glows' count and 'glowedBy' array securely
       allow update: if isAuthenticated() && (
         request.resource.data.diff(resource.data).affectedKeys().hasOnly(['glows', 'glowedBy'])
         && request.resource.data.glows == resource.data.glows + 1
         && !(request.auth.uid in resource.data.glowedBy)
         && (request.auth.uid in request.resource.data.glowedBy)
-        && request.auth.uid != resource.data.userId // Prevent self-glow
+        && request.auth.uid != resource.data.userId
       );
     }
 
-    // SECURE DEFAULT: Deny everything else
+    // ---------- SECURE DEFAULT ----------
     match /{document=**} {
       allow read, write: if false;
     }
   }
 }
-

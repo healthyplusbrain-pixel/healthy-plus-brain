@@ -14,7 +14,8 @@
 | **Firebase Hosting (respaldo)** | `https://healthy-brain-id.web.app` | ✅ **EN VIVO** — ⚠️ owner sigue siendo `c.l.t.v.data@gmail.com` (ACCION USUARIO: invitar a `healthyplusbrain@gmail.com` como Owner en Firebase Console → Members) |
 | Vercel (cuenta antigua) | `https://healthy-brain.vercel.app` | ⚠️ CódIGO VIEJO — cuenta `cltvdata-2809` RESTRINGIDA; obsoletos |
 | Local (dev) | `http://localhost:3000` | ✅ `npm start` (server Express 5) |
-| GitHub | `https://github.com/cltvdata/healthy-plus-brain` | ✅ `master` = `main` = `bf78790` — ⚠️ invitación a `healthyplusbrain-pixel` (write) **PENDIENTE DE ACEPTAR** (ACCION USUARIO: github.com → notificaciones → Accept) |
+| **Fork (NUEVA FUENTE DE VERDAD)** | `https://github.com/healthyplusbrain-pixel/healthy-plus-brain` | ✅ **CREADO 23-dic** — `main` = `046b0fa` (idéntico al original), cuenta nueva. **Remote local `origin` y Vercel ya apuntan a este fork.** Para push future hace falta PAT write de `healthyplusbrain-pixel` (el anterior era solo-lectura/murio) |
+| GitHub (original, cuenta vieja) | `https://github.com/cltvdata/healthy-plus-brain` | ✅ `master` = `main` = `046b0fa`; `healthyplusbrain-pixel` = collaborator write (204 verificado) — **ya seguro cerrarla** |
 
 ### Verificación en vivo (22-dic-2026, Firebase)
 - `GET /` → 200, `#root` presente, título "HEALTHY + BRAIN — Soberanía Biológica & Longevidad"
