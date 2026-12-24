@@ -85,6 +85,8 @@ Nunca: Stripe, PayPal, u otro procesador no autorizado.
 - [x] CORS /api/chat acotado a los 2 orígenes oficiales.
 - [x] Keys fuera del bundle (define de Vite neutralizado).
 - [x] Inputs de tarjeta eliminados de toda la UI.
+- [x] Firestore rules endurecidos — **publicadas 2026-12-24 por owner**
+      (versión final con `$(database)` y guards de campos).
 - [ ] PENDING: crear el doc `admins/<admin-uid>` en Firestore (owner lo hace
       en Firebase Console) para poder activar pases.
 - [ ] PENDING: reactivar Zelle/Square cuando las cuentas nuevas queden.

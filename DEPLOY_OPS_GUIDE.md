@@ -10,10 +10,10 @@
 - **Auto-pase ELIMINADO**: el cliente nunca aprueba su propio pago. Nuevo flujo:
   pagar → "Ya pagué" → PENDIENTE → admin confirma en Firestore
   (`users/<uid>: isPremium=true, isPaymentApproved=true`) → se habilita solo en vivo.
-- **Firestore rules endurecidos** (`firestore.rules` en repo): `users` solo dueño+admin;
-  `isPremium`/`isPaymentApproved`/`ntkBalance` SOLO admin los escribe.
-  ⚠️ **PENDIENTE**: publicarlas (SA dio 403 en `firebaserules`). En Firebase Console →
-  Firestore Database → Rules → pegar `firestore.rules` del repo → Publish.
+- **Firestore rules endurecidos** (`firestore.rules` en repo = versión final):
+  `users` solo dueño+admin; `isPremium`/`isPaymentApproved`/`ntkBalance` SOLO admin.
+  ✅ **PUBLICADAS por owner 2026-12-24** (versión corregida: `$(database)` + guards
+  de existencia de campos).
   ⚠️ **PENDIENTE**: crear doc `admins/<admin-uid>` con `{ "isAdmin": true }`
   (sin él, NADIE puede activar pases — ni siquiera el admin).
 - **APK real** (3.6 MB) en `public/healthy-brain.dat` (era un placeholder de 182 B).

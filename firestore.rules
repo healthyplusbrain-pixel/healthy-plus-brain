@@ -2,9 +2,8 @@ rules_version = '2';
 // =====================================================================
 // HEALTHY + BRAIN — Firestore Rules (endurecido 2026-12-23, auditoría P0)
 // CIERRE DEL "auto-pase": isPremium / isPaymentApproved SOLO los escribe
-// el admin (colección /admins/{uid} con data.isAdmin == true). El client
-// ya NO sube esos campos (App.tsx), y si lo intentaba (old builds) la
-// regla lo rechaza.
+// el admin (colección /admins/{uid} con data.isAdmin == true).
+// Versión FINAL publicada en Firebase por owner 2026-12-24.
 // =====================================================================
 service cloud.firestore {
   match /databases/{database}/documents {
@@ -20,42 +19,39 @@ service cloud.firestore {
 
     function isAdmin() {
       return isAuthenticated()
-        && exists(/databases/$(document)/documents/admins/$(request.auth.uid))
-        && get(/databases/$(document)/documents/admins/$(request.auth.uid)).data.isAdmin == true;
+        && exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+        && get(/databases/$(database)/documents/admins/$(request.auth.uid)).data.isAdmin == true;
     }
 
     function incomingData() {
       return request.resource.data;
     }
 
-    // ---------- ADMIN LIST (creada por owner vía herramienta) ----------
+    // ---------- ADMIN LIST (creada por owner vía consola/herramienta) ----------
     match /admins/{adminId} {
       allow read: if isAdmin();
-      allow write: if false; // solo vía herramienta/owner
+      allow write: if false;
     }
 
     // ---------- USER PROFILES ----------
     match /users/{userId} {
-      // P1 audit: antes cualquier user leído a otros users (bio-data).
-      // Solo el dueño (o admin) lee el documento.
       allow get: if isOwner(userId) || isAdmin();
-      allow list: if false; // sin lists abiertos de users
+      allow list: if false;
 
       allow create: if isOwner(userId)
         && incomingData().isPremium != true
         && incomingData().isPaymentApproved != true
-        && incomingData().ntkBalance <= 100; // bienvenida, con tope
+        && (!('ntkBalance' in incomingData()) || incomingData().ntkBalance <= 100);
 
-      // P0: bloquear auto-elevación de pase / aprobación / balance.
-      // Solo el admin puede tocar esos dos flags (y el balance).
-      allow update: if (isAdmin())
+      allow update: if isAdmin()
         || (isOwner(userId)
             && !incomingData().keys().hasAny(['isPremium', 'isPaymentApproved', 'ntkBalance'])
-            && incomingData().tokens <= resource.data.tokens + 5000); // tope de ingresos diarios de NTK
+            && (!('tokens' in incomingData())
+                || !('tokens' in resource.data)
+                || incomingData().tokens <= resource.data.tokens + 5000));
 
       allow delete: if false;
 
-      // Subcolecciones del dueño (métricas, sesiones, etc.)
       match /{subcollection}/{document=**} {
         allow read, write: if isOwner(userId) || isAdmin();
       }
@@ -65,8 +61,9 @@ service cloud.firestore {
     match /squads/{squadId} {
       allow read: if isAuthenticated();
       allow create: if isAuthenticated();
-      allow update: if isAuthenticated() && (request.auth.uid in resource.data.members)
-        && !incomingData().keys().hasAny(['balance','treasury']); // el fondo lo toca admin
+      allow update: if isAuthenticated()
+        && (request.auth.uid in resource.data.members)
+        && !incomingData().keys().hasAny(['balance', 'treasury']);
       allow delete: if false;
     }
 
@@ -74,8 +71,9 @@ service cloud.firestore {
     match /tournaments/{tourneyId} {
       allow read: if isAuthenticated();
       allow create, delete: if false;
-      allow update: if isAuthenticated() && request.auth.uid in resource.data.participants
-        && !incomingData().keys().hasAny(['prizePool','status','winner']);
+      allow update: if isAuthenticated()
+        && request.auth.uid in resource.data.participants
+        && !incomingData().keys().hasAny(['prizePool', 'status', 'winner']);
     }
 
     // ---------- ECONOMY STATS (solo admin) ----------
