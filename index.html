@@ -407,7 +407,7 @@ function logOrder(o){
   localStorage.setItem("fsgod_orders",JSON.stringify(a.slice(-50)));
 }
 
-async const FB_FINAL={"FSG-JER-02":250000,"FSG-JER-03":200000,"FSG-JER-04":600000,"FSG-JER-05":700000,"FSG-JER-07":600000,"FSG-TEE-01":150000,"FSG-TEE-02":180000,"FSG-TEE-03":150000,"FSG-TEE-04":120000,"FSG-TEE-06":100000,"FSG-TEE-07":480000,"FSG-TEE-08":170000,"FSG-HDY-01":170000,"FSG-HDY-02":170000,"FSG-HDY-03":300000,"FSG-HDY-04":300000,"FSG-HDY-05":130000,"FSG-HDY-06":160000,"FSG-JKT-01":500000,"FSG-JKT-03":300000,"FSG-JKT-04":480000,"FSG-JKT-05":600000,"FSG-JKT-06":540000,"FSG-SET-01":188000,"FSG-BAG-04":235000};
+const FB_FINAL={"FSG-JER-02":250000,"FSG-JER-03":200000,"FSG-JER-04":600000,"FSG-JER-05":700000,"FSG-JER-07":600000,"FSG-TEE-01":150000,"FSG-TEE-02":180000,"FSG-TEE-03":150000,"FSG-TEE-04":120000,"FSG-TEE-06":100000,"FSG-TEE-07":480000,"FSG-TEE-08":170000,"FSG-HDY-01":170000,"FSG-HDY-02":170000,"FSG-HDY-03":300000,"FSG-HDY-04":300000,"FSG-HDY-05":130000,"FSG-HDY-06":160000,"FSG-JKT-01":500000,"FSG-JKT-03":300000,"FSG-JKT-04":480000,"FSG-JKT-05":600000,"FSG-JKT-06":540000,"FSG-SET-01":188000,"FSG-BAG-04":235000};
 let COUPON="";
 function BASE(p){return FB_FINAL[p.sku]!=null?FB_FINAL[p.sku]:p.price}
 function FINAL(p){return COUPON==="CLTV10"?Math.round(BASE(p)*0.9/1000)*1000:BASE(p)}
@@ -420,7 +420,7 @@ function applyCoupon(){const v=(document.getElementById("cltv").value||"").trim(
   if(v==="CLTV10"){COUPON=v;toast("Código CLTV10 activo: −10% sobre tu precio final ✓");}
   else{COUPON="";toast("Activa CLTV10 para −10% sobre tu precio final 👌");}
   if(cur)priceSet();}
-function boot(){
+async function boot(){
   PRODUCTS=PRODUCTS_INLINE;
   renderChips();renderGrid("all");renderPD(PRODUCTS.find(p=>p.best)||PRODUCTS[0]);
   document.getElementById("yr").textContent=new Date().getFullYear();
@@ -498,8 +498,8 @@ function renderPD(p){
 function waMsg(p,ref){
   return encodeURIComponent(
 `Hola FsGoD 👊 (pedido por la página)
-CÓDIGO: ${ref}
-
+${ref?"CÓDIGO PEDIDO: "+ref+"
+":""}
 PRENDA: ${p.name}
 SKU: ${p.sku}
 TALLA: ${sel.size}
