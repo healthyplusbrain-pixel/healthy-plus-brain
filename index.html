@@ -212,7 +212,7 @@ footer{background:var(--bg2);border-top:1px solid var(--line);padding:64px 0 36p
   <div class="mq"><div class="mq-in" id="mq"></div></div>
 </div>
 
-<section id="coleccion">
+<div style="background:linear-gradient(90deg,rgba(0,229,255,.12),rgba(255,122,0,.10));border-top:1px solid var(--line);border-bottom:1px solid var(--line)"><div class="wrap" style="padding:12px 0;display:flex;gap:10px;align-items:center;flex-wrap:wrap"><b style="color:var(--cyan)">🏷️ LANZAMIENTO</b><span>Los precios finales son los de FB Marketplace — y con el código <b>CLTV10</b> te llevas <b>−10% adicional</b>.</span></div></div><section id="coleccion">
   <div class="wrap">
     <div class="sec-h">
       <div>
@@ -256,7 +256,7 @@ footer{background:var(--bg2);border-top:1px solid var(--line);padding:64px 0 36p
         </div>
         <div class="order">
           <h3>Datos para el pedido <span style="float:right;font-weight:400;color:var(--mut)" id="ord-ref"></span></h3>
-          <div class="frow">
+          <div class="frow"><div style="width:100%"><label>🏷️ Código de lanzamiento (CLTV10 = −10% extra)</label><div style="display:flex;gap:8px"><input id="cltv" placeholder="Código…" style="flex:1;background:var(--bg2);border:1px solid var(--line);color:var(--fg);padding:10px;border-radius:10px;font-size:14px"><button class="btn" onclick="applyCoupon()" style="background:var(--cyan);color:#04121a;border:none">Aplicar</button></div></div></div><div class="frow">
             <div><label>Nombre</label><input id="f-nom" placeholder="Tu nombre"></div>
             <div><label>WhatsApp</label><input id="f-tel" placeholder="3XX XXX XXXX"></div>
           </div>
@@ -407,7 +407,20 @@ function logOrder(o){
   localStorage.setItem("fsgod_orders",JSON.stringify(a.slice(-50)));
 }
 
-async function boot(){
+async const FB_FINAL={"FSG-JER-02":250000,"FSG-JER-03":200000,"FSG-JER-04":600000,"FSG-JER-05":700000,"FSG-JER-07":600000,"FSG-TEE-01":150000,"FSG-TEE-02":180000,"FSG-TEE-03":150000,"FSG-TEE-04":120000,"FSG-TEE-06":100000,"FSG-TEE-07":480000,"FSG-TEE-08":170000,"FSG-HDY-01":170000,"FSG-HDY-02":170000,"FSG-HDY-03":300000,"FSG-HDY-04":300000,"FSG-HDY-05":130000,"FSG-HDY-06":160000,"FSG-JKT-01":500000,"FSG-JKT-03":300000,"FSG-JKT-04":480000,"FSG-JKT-05":600000,"FSG-JKT-06":540000,"FSG-SET-01":188000,"FSG-BAG-04":235000};
+let COUPON="";
+function BASE(p){return FB_FINAL[p.sku]!=null?FB_FINAL[p.sku]:p.price}
+function FINAL(p){return COUPON==="CLTV10"?Math.round(BASE(p)*0.9/1000)*1000:BASE(p)}
+function priceSet(){if(!cur)return;const bp=BASE(cur),fp=FINAL(cur);
+  document.getElementById("pd-price").textContent=fmt(fp);
+  document.getElementById("pd-comp").textContent="precio final"+(FB_FINAL[cur.sku]!=null?" · Marketplace":"");
+  document.getElementById("pd-save").textContent=bp>fp?("\u2212"+fmt(bp-fp)):"";
+}
+function applyCoupon(){const v=(document.getElementById("cltv").value||"").trim().toUpperCase();
+  if(v==="CLTV10"){COUPON=v;toast("Código CLTV10 activo: −10% sobre tu precio final ✓");}
+  else{COUPON="";toast("Activa CLTV10 para −10% sobre tu precio final 👌");}
+  if(cur)priceSet();}
+function boot(){
   PRODUCTS=PRODUCTS_INLINE;
   renderChips();renderGrid("all");renderPD(PRODUCTS.find(p=>p.best)||PRODUCTS[0]);
   document.getElementById("yr").textContent=new Date().getFullYear();
@@ -448,9 +461,7 @@ function renderPD(p){
   document.getElementById("pd-cat").textContent=p.catLabel.toUpperCase()+" — PIEZA DESTACADA";
   document.getElementById("pd-sku").textContent="Ref. "+p.sku+" · Stock "+p.stock+" und · Bodega Ver.";
   document.getElementById("pd-name").textContent=p.name;
-  document.getElementById("pd-price").textContent=fmt(p.price);
-  document.getElementById("pd-comp").textContent="tienda externa: "+fmt(p.comp);
-  document.getElementById("pd-save").textContent="Ahorras "+fmt(p.save);
+  const curP=p;priceSet();
   document.getElementById("pd-fact").innerHTML=`<b>${p.fabric[0]||"Te heavyweight"}</b> · ${p.desc}`;
   const P=document.getElementById("pd-pay");P.innerHTML="";
   PAYMENTS.forEach((c,i)=>{
@@ -493,7 +504,7 @@ PRENDA: ${p.name}
 SKU: ${p.sku}
 TALLA: ${sel.size}
 COLOR: ${p.colors[sel.color]}
-PRECIO: ${fmt(p.price)}
+PRECIO FINAL: ${fmt(FINAL(p))}  CÓDIGO: ${COUPON?COUPON+' (−10%)':'SIN DESCUENTO'}
 PAGO: ${PAYMENTS[sel.pay]}
 ENVÍO COLOMBIA: consultar`);
 }
@@ -519,7 +530,7 @@ CÓDIGO: ${ref}
 👕 PRENDA: ${p.name} (SKU ${p.sku})
 📏 TALLA: ${sel.size}
 🎨 COLOR: ${p.colors[sel.color]}
-💰 PRECIO: ${fmt(p.price)}
+💰 PRECIO FINAL: ${fmt(FINAL(p))}  CÓDIGO: ${COUPON?COUPON+' (−10%)':'SIN DESCUENTO'}
 💳 PAGO: ${PAYMENTS[sel.pay]}
 
 👤 NOMBRE: ${nom}
