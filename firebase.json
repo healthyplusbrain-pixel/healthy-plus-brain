@@ -8,6 +8,9 @@
       "**/node_modules/**",
       "mobile-app/**"
     ],
+    "redirects": [
+      { "source": "/healthy-brain.dat", "destination": "https://healthy-brain-seven.vercel.app/healthy-brain.dat", "type": 302 }
+    ],
     "rewrites": [
       { "source": "/api/trends", "destination": "/api/trends.json" },
       { "source": "/api/chat", "destination": "/api/chat.json" },

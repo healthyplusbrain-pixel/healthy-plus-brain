@@ -1,6 +1,6 @@
 {
   "name": "healthy-brain",
-  "main": "expo-router/entry",
+  "main": "global-entry.js",
   "version": "1.0.0",
   "scripts": {
     "start": "expo start",
