@@ -18,9 +18,7 @@ import {
   BrainCircuit,
   Globe2,
   Megaphone,
-  Flame,
   Crown,
-  PlayCircle,
 } from 'lucide-react';
 import { ChatMessage } from './components/ChatMessage';
 import { generateHealthResponse } from './services/geminiService';
@@ -805,16 +803,6 @@ export default function App() {
         />
       )}
 
-      {/* Simular Día (debug de rachas / paywall) */}
-      <button
-        onClick={simulateDay}
-        className="fixed left-3 top-1/2 -translate-y-1/2 z-30 flex items-center gap-1.5 px-2.5 py-2 rounded-xl bg-white/5 border border-white/10 text-gray-400 text-[8px] font-black uppercase tracking-widest hover:text-white hover:bg-white/10 transition-all"
-        title="Probar el avance de racha y el paywall del día 16"
-      >
-        <Flame className="w-3 h-3" />
-        <PlayCircle className="w-3 h-3" />
-        Simular día
-      </button>
     </div>
   );
 }
