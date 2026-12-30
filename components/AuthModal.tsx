@@ -80,7 +80,12 @@ export const AuthModal: React.FC<AuthModalProps> = ({
     setLoading(true);
     try {
       const user = await loginWithGoogle();
-      if (user && user.email) {
+      if (!user) {
+        // Redirect flow: user navigated to Google and is coming back;
+        // the session is picked up on app load.
+        return;
+      }
+      if (user.email) {
         onAuthSuccess(user.email);
         onClose();
       }
@@ -88,10 +93,12 @@ export const AuthModal: React.FC<AuthModalProps> = ({
       console.error("Google Sign-in error:", err);
       if (err.code === 'auth/popup-blocked') {
         setError('El navegador bloqueó la ventana emergente. Por favor, permite las ventanas emergentes o usa Correo/Contraseña.');
+      } else if (err.code === 'auth/unauthorized-domain') {
+        setError('Este dominio no está autorizado en Firebase para Google Sign-In. Añade tu dominio en Firebase Console (Authentication → Authorized domains) o usa Correo/Contraseña.');
       } else if (err.code === 'auth/cancelled-popup-request') {
         setError('Se canceló la autenticación con Google.');
       } else {
-        setError('Google Sign-In bloqueado por restricciones del iframe. Utilice registro por Correo/Contraseña para una sincronización 100% garantizada.');
+        setError(`Google Sign-In falló (${err.code || err.message}). Usa Correo/Contraseña para una sincronización 100% garantizada.`);
       }
     } finally {
       setLoading(false);

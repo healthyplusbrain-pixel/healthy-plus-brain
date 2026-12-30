@@ -41,7 +41,7 @@ import { MarketingGrowthTab } from './components/MarketingGrowthTab';
 import { MembershipPaywallModal } from './components/MembershipPaywallModal';
 import { RegistrationModal } from './components/RegistrationModal';
 import { AuthModal } from './components/AuthModal';
-import { auth, logoutUser, onAuthChange, getUserData, saveUserData } from './services/firebase';
+import { auth, logoutUser, onAuthChange, getUserData, saveUserData, pickUpGoogleRedirect } from './services/firebase';
 
 type TabId =
   | 'lobby'
@@ -109,6 +109,35 @@ export default function App() {
     return saved !== null ? parseInt(saved, 10) : 7;
   });
 
+  // FIX 2026-12-30 (test multi-día): el trial avanza con DÍOS REALES.
+  // Antes solo disminuía por un botón de debug (ya eliminado): un invitado
+  // podía tener "7 DÍAS RESTANTES" para siempre y el paywall nunca llegaba.
+  useEffect(() => {
+    const KEY = 'hb_trial_last_day';
+    const now = Date.now();
+    const last = parseInt(localStorage.getItem(KEY) || '0', 10);
+    if (!last) {
+      localStorage.setItem(KEY, String(now)); // primer vistazo = inicio de trial
+      return;
+    }
+    const elapsed = Math.floor((now - last) / 86400000);
+    if (elapsed <= 0) return; // mismo día
+    setTrialDaysLeft((prev) => {
+      if (prev <= 0) return prev; // ya expirado: paywall estable
+      const next = Math.max(0, prev - elapsed);
+      if (next === 0) {
+        setLatestNotification('⚠️ Prueba finalizada — desbloquea PRO para seguir sin límites');
+        setTimeout(() => setLatestNotification((p) => (p ? null : p)), 8000);
+      } else {
+        setLatestNotification(`Día ${elapsed} de prueba — te quedan ${next} día(s)`);
+        setTimeout(() => setLatestNotification((p) => (p ? null : p)), 6000);
+      }
+      return next;
+    });
+    localStorage.setItem(KEY, String(now));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   const [hasStreakShield, setHasStreakShield] = useState<boolean>(
     () => localStorage.getItem('hb_streak_shield') === 'true',
   );
@@ -152,6 +181,12 @@ export default function App() {
     }
   }, []);
 
+  // Recoge la sesión si el usuario volvió de un Google Sign-In por redirección
+  // (móvil/iframe usan signInWithRedirect; el estado llega por onAuthChange).
+  useEffect(() => {
+    pickUpGoogleRedirect();
+  }, []);
+
   // Listen to Firebase Auth state
   useEffect(() => {
     const unsubscribe = onAuthChange(async (user) => {
@@ -169,11 +204,11 @@ export default function App() {
           } else {
             // P0 audit 2026-12-23: isPremium / isPaymentApproved NUNCA se
             // escriben desde el cliente (las gestiona el admin en Firestore).
-            // Los tokens y la métrica sí son del usuario.
+            // FIX 2026-12-30: NO escribir `tokens` aquí (cierre obsoleto del
+            // estado inicial podía pisar el saldo real). El efecto debounce
+            // de abajo persiste el valor vigente al segundo.
             await saveUserData(user.uid, {
               email: user.email || '',
-              tokens,
-              metrics,
               userLang,
             });
           }
@@ -320,18 +355,6 @@ export default function App() {
 
   const handleUpdateMetrics = (updated: Partial<BioMetrics>) => {
     setMetrics((prev) => ({ ...prev, ...updated }));
-  };
-
-  /** SIMULAR DÍA: prueba el avance de rachas y el paywall del día 16 (prompt §3). */
-  const simulateDay = () => {
-    setTrialDaysLeft((prev) => {
-      const next = Math.max(-1, prev - 1);
-      localStorage.setItem('hb_trial_days', String(next));
-      if (next <= 0) {
-        setLatestNotification('⚠️ Prueba finalizada — paywall de membership activado');
-      }
-      return next;
-    });
   };
 
   const activateShield = () => {

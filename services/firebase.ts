@@ -1,11 +1,13 @@
 import { initializeApp, getApps, getApp } from 'firebase/app';
 import { 
   getAuth, 
-  signInWithEmailAndPassword, 
-  createUserWithEmailAndPassword, 
-  signOut, 
+  signInWithEmailAndPassword,
+  createUserWithEmailAndPassword,
+  signOut,
   onAuthStateChanged,
   signInWithPopup,
+  signInWithRedirect,
+  getRedirectResult,
   GoogleAuthProvider,
   User as FirebaseUser
 } from 'firebase/auth';
@@ -50,11 +52,48 @@ export const loginWithEmail = async (email: string, password: string) => {
 };
 
 /**
- * Sign in with Google Popup (standard Firebase OAuth)
+ * Detect if we're inside an iframe/webview or a mobile browser.
+ * These environments block popup windows, so we must use a full redirect.
+ */
+export const googleRedirectRequired = (): boolean => {
+  try {
+    if (typeof window !== 'undefined' && window.top !== window.self) return true;
+    if (typeof navigator !== 'undefined' && /Android|iPhone|iPad|iPod|Mobile|WebKit/i.test(navigator.userAgent)) return true;
+  } catch {
+    return true; // if window access throws, we're sandboxed — use redirect
+  }
+  return false;
+};
+
+/**
+ * Sign in with Google.
+ * On mobile/iframe uses full-page redirect (survives popup blocking);
+ * on desktop keeps the standard popup flow.
  */
 export const loginWithGoogle = async () => {
+  if (googleRedirectRequired()) {
+    // Navigates away to Google and back — returns null; the session
+    // is picked up by pickUpGoogleRedirect() on app load.
+    await signInWithRedirect(auth, googleProvider);
+    return null;
+  }
   const userCredential = await signInWithPopup(auth, googleProvider);
   return userCredential.user;
+};
+
+/**
+ * Pick up a pending Google sign-in redirect (call once at app startup).
+ * Resolves the session after the user returns from Google.
+ */
+export const pickUpGoogleRedirect = async (): Promise<void> => {
+  try {
+    // eslint-disable-next-line no-unused-expressions
+    await getRedirectResult(auth);
+  } catch (err: any) {
+    if (err?.code !== 'auth/no-callback') {
+      console.warn('Recogida de Google Sign-In falló:', err?.code || err);
+    }
+  }
 };
 
 /**
