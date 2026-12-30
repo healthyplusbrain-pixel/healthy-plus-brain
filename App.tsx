@@ -41,7 +41,7 @@ import { MarketingGrowthTab } from './components/MarketingGrowthTab';
 import { MembershipPaywallModal } from './components/MembershipPaywallModal';
 import { RegistrationModal } from './components/RegistrationModal';
 import { AuthModal } from './components/AuthModal';
-import { auth, logoutUser, onAuthChange, getUserData, saveUserData, pickUpGoogleRedirect } from './services/firebase';
+import { auth, logoutUser, onAuthChange, getUserData, saveUserData, pickUpGoogleRedirect, recordConsent } from './services/firebase';
 
 type TabId =
   | 'lobby'
@@ -804,6 +804,8 @@ export default function App() {
         onAuthSuccess={(email) => {
           setUserEmail(email);
           handleAddTokens(100, 'Sincronización de Wearables y Autenticación');
+          // Firma de consentimiento registrada (fecha/hora + versión de cláusulas)
+          recordConsent(email, userLang);
         }}
       />
 

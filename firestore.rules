@@ -48,7 +48,7 @@ service cloud.firestore {
             && !incomingData().keys().hasAny(['isPremium', 'isPaymentApproved', 'ntkBalance'])
             && (!('tokens' in incomingData())
                 || !('tokens' in resource.data)
-                || incomingData().tokens <= resource.data.tokens + 5000));
+                || incomingData().tokens <= resource.data.tokens + 1000));
 
       allow delete: if false;
 

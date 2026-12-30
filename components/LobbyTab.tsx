@@ -239,6 +239,34 @@ export const LobbyTab: React.FC<LobbyTabProps> = ({ metrics, onUpdateMetrics, on
                 <Download className="w-4 h-4 text-black stroke-[3]" />
                 Descargar APK Directo
               </a>
+              <button
+                onClick={() => {
+                  const data = {
+                    exportedAt: new Date().toISOString(),
+                    app: 'HEALTHY + BRAIN',
+                    version: 'v2026-12-30',
+                    bioMetrics: metrics,
+                    ntkBalance: tokens,
+                    trial: { daysLeft: parseInt(localStorage.getItem('hb_trial_days') || '7', 10) },
+                    streakShield: localStorage.getItem('hb_streak_shield') === 'true',
+                    lang: localStorage.getItem('hb_user_lang') || 'ES',
+                    note: 'Export autorizado — Política de Privacidad §6 (derecho de exportación).',
+                  };
+                  const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+                  const url = URL.createObjectURL(blob);
+                  const a = document.createElement('a');
+                  a.href = url;
+                  a.download = 'healthy-brain-mis-datos.json';
+                  document.body.appendChild(a);
+                  a.click();
+                  a.remove();
+                  setTimeout(() => URL.revokeObjectURL(url), 4000);
+                }}
+                className="px-4 py-3 font-bold rounded-xl text-xs uppercase tracking-wider flex items-center justify-center gap-1.5 transition-colors border bg-white/5 hover:bg-white/10 text-gray-300 border-white/10"
+              >
+                <Download className="w-4 h-4" />
+                Exportar mis datos (JSON)
+              </button>
               <button 
                 onClick={() => {
                   setIsAutomationPanelOpen(!isAutomationPanelOpen);

@@ -158,6 +158,43 @@ export function handleFirestoreError(error: unknown, operationType: OperationTyp
 }
 
 /**
+ * FIRMA DE CONSENTIMIENTO (registro legal, 2026-12-30):
+ * Al aceptar el descargo de responsabilidad y los términos (login/registro),
+ * se registra en Firestore la aceptación con fecha y hora.
+ * Política de Privacidad §4: "Consentimiento registrado... con fecha y hora".
+ */
+export const recordConsent = async (
+  email: string,
+  lang: string,
+): Promise<void> => {
+  try {
+    const uid = auth.currentUser?.uid;
+    if (!uid) return;
+    const now = new Date().toISOString();
+    const ref = doc(db, 'users', uid, 'consent', 'accepted');
+    await setDoc(
+      ref,
+      {
+        clauseVersion: 'v2026-12-30',
+        terms: 'TERMS+v2026-12-30',
+        privacy: 'PRIVACY+v2026-12-30',
+        agreedAt: now,
+        email,
+        lang,
+        channel: 'web',
+        statementLangAccepted: lang,
+        reconfirmedAt: now,
+      },
+      { merge: true },
+    );
+  } catch (err) {
+    // El consentimiento NO bloquea el login: se registra en consola para
+    // reintentar en la próxima sesión (reglas Firestore lo permiten por owner).
+    console.warn('Consent record failed (no bloquea sesión):', err);
+  }
+};
+
+/**
  * Save / Update full user state in Firestore
  */
 export const saveUserData = async (userId: string, data: any) => {
